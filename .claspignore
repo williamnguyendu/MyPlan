@@ -1,0 +1,12 @@
+# Bỏ qua file index.html ở thư mục gốc và toàn bộ thư mục frontend-github-pages
+index.html
+frontend-github-pages/**
+
+# Bỏ qua toàn bộ thư mục Git và các file cấu hình dự án ở thư mục gốc
+.git/**
+.gitignore
+.claspignore
+README.md
+package.json
+package-lock.json
+node_modules/**

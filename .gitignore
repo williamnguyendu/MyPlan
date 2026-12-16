@@ -1,0 +1,12 @@
+# Không đẩy code Backend Google Apps Script lên GitHub
+backend-gas/
+
+# Không đẩy các file cấu hình và xác thực của clasp lên GitHub
+.clasp.json
+.clasprc.json
+
+# Bỏ qua các file hệ thống và môi trường
+.DS_Store
+Thumbs.db
+.env
+node_modules/
