@@ -1,0 +1,377 @@
+/* ==========================================================================
+   MY PLAN - GIAO DIỆN ĐỘC LẬP DÀNH RIÊNG CHO THIẾT BỊ DI ĐỘNG (<= 768px)
+   Phong cách: Native Mobile App (Bottom Bar, Slide Stats, Column Snap)
+   ========================================================================== */
+
+.mobile-stats-dots {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  body {
+    font-size: 13.5px;
+    background-color: #f2f6fc;
+    /* Chừa khoảng trống cho Bottom Bar cố định */
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* ----------------------------------------------------------------------
+     1. TOP BAR DẠNG APP DI ĐỘNG (GỌN GÀNG, CỐ ĐỊNH)
+     ---------------------------------------------------------------------- */
+  #btnToggleSidebar {
+    display: none !important;
+  }
+
+  .topbar {
+    height: 58px;
+    padding: 0 14px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  }
+
+  .brand-logo {
+    width: 32px;
+    height: 32px;
+    font-size: 12.5px;
+    border-radius: 10px;
+  }
+
+  .brand-title {
+    font-size: 15.5px;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .topbar-center {
+    display: none;
+  }
+
+  .topbar-right {
+    gap: 8px;
+  }
+
+  .user-chip {
+    padding: 3px 9px 3px 4px;
+  }
+
+  .user-badge {
+    max-width: 68px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+
+  #btnOpenChangePassword,
+  .btn-logout {
+    padding: 6px 10px;
+    font-size: 11.5px;
+    border-radius: 8px;
+  }
+
+  /* ----------------------------------------------------------------------
+     2. LEFT MENU -> THANH BOTTOM NAVIGATION BAR CỐ ĐỊNH DƯỚI ĐÁY
+     ---------------------------------------------------------------------- */
+  .app-body {
+    flex-direction: column;
+  }
+
+  .sidebar,
+  .sidebar.collapsed {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    width: 100% !important;
+    height: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-right: none;
+    border-top: 1px solid #dbe4f0;
+    box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.08);
+    z-index: 90;
+  }
+
+  .sidebar-nav {
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: center;
+    height: 100%;
+    gap: 4px;
+  }
+
+  .nav-item,
+  .sidebar.collapsed .nav-item {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 4px;
+    border-radius: 12px;
+    font-size: 10.5px;
+    font-weight: 700;
+    height: 50px;
+  }
+
+  .nav-item svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .sidebar.collapsed .nav-text,
+  .nav-text {
+    display: block !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .nav-item.active {
+    background: var(--primary-soft);
+    color: var(--primary);
+    box-shadow: none;
+  }
+
+  /* ----------------------------------------------------------------------
+     3. KHUNG NỘI DUNG & TOOLBAR DI ĐỘNG
+     ---------------------------------------------------------------------- */
+  .main-content {
+    padding: 12px 10px 18px;
+  }
+
+  .calendar-toolbar {
+    padding: 10px 12px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+
+  .toolbar-nav,
+  .toolbar-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .period-title {
+    font-size: 14.5px;
+    margin-left: 0;
+  }
+
+  .status-legend {
+    display: none;
+  }
+
+  .view-switcher {
+    flex: 1;
+    display: flex;
+  }
+
+  .switch-btn {
+    flex: 1;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  .week-overall-progress-card {
+    padding: 11px 12px;
+    border-radius: 14px;
+  }
+
+  .wop-legend {
+    gap: 8px;
+    font-size: 11px;
+  }
+
+  /* ----------------------------------------------------------------------
+     4. LỊCH CÔNG VIỆC & MỤC TIÊU NĂM: HIỂN THỊ TỪNG CỘT (COLUMN SNAP)
+     ---------------------------------------------------------------------- */
+  .calendar-table-wrapper {
+    border-radius: 14px;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: visible;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .week-table {
+    min-width: auto;
+    width: max-content;
+    table-layout: auto;
+  }
+
+  .week-table thead th.group-col-header,
+  .week-table td.group-name-cell {
+    width: 118px;
+    min-width: 118px;
+    max-width: 118px;
+    padding: 8px 6px;
+    font-size: 11.5px;
+  }
+
+  /* Mỗi cột Ngày (Lịch tuần) hoặc Tháng (Mục tiêu năm) rộng vừa 1 màn hình mobile */
+  .week-table th:not(.group-col-header),
+  .week-table td:not(.group-name-cell),
+  .goals-matrix-table th:not(.group-col-header),
+  .goals-matrix-table td:not(.group-name-cell) {
+    width: calc(100vw - 140px);
+    min-width: 225px;
+    max-width: 290px;
+    scroll-snap-align: start;
+  }
+
+  /* Luôn hiện nút + Tạo nhanh trên thiết bị cảm ứng (vì không có hover) */
+  .cell-add-btn {
+    opacity: 1 !important;
+    padding: 7px;
+    font-size: 12px;
+  }
+
+  /* Lịch tháng trên di động: cho phép vuốt ngang dễ đọc */
+  .month-grid-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .month-weekdays,
+  .month-grid {
+    min-width: 840px;
+  }
+
+  /* ----------------------------------------------------------------------
+     5. TRANG THỐNG KÊ: HIỂN THỊ DẠNG SLIDE (CAROUSEL + DOTS)
+     ---------------------------------------------------------------------- */
+  #pageStats .section-header {
+    gap: 10px;
+  }
+
+  #pageStats .section-header h2 {
+    font-size: 18px;
+  }
+
+  .mobile-stats-slider {
+    display: flex !important;
+    flex-direction: row;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    gap: 12px;
+    padding-bottom: 6px;
+    scrollbar-width: none;
+  }
+
+  .mobile-stats-slider::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobile-stats-slider > .panel-card {
+    flex: 0 0 100%;
+    width: 100%;
+    scroll-snap-align: center;
+    margin-bottom: 0;
+    padding: 15px 14px;
+    border-radius: 16px;
+  }
+
+  .mobile-stats-dots {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    margin-top: 12px;
+    margin-bottom: 6px;
+  }
+
+  .mobile-stat-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    border: none;
+    background: #cbd5e1;
+    padding: 0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .mobile-stat-dot.active {
+    width: 24px;
+    background: var(--primary);
+  }
+
+  .charts-two-col {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  /* ----------------------------------------------------------------------
+     6. CÀI ĐẶT NHÓM & POPUP DẠNG BOTTOM SHEET TRÊN MOBILE
+     ---------------------------------------------------------------------- */
+  #pageGroups .panel-card {
+    overflow-x: auto;
+    padding: 10px;
+  }
+
+  .groups-table {
+    min-width: 560px;
+  }
+
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-card,
+  .modal-card.modal-task-wide,
+  .modal-card.modal-goal-wide,
+  .modal-card.modal-sm {
+    max-width: 100%;
+    max-height: 92vh;
+    border-radius: 22px 22px 0 0;
+  }
+
+  .modal-confirm,
+  .modal-welcome {
+    margin: auto 14px;
+    border-radius: 22px;
+  }
+
+  .task-split-layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .form-row-inline {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Trang Đăng nhập mobile */
+  .login-wrapper {
+    padding: 16px;
+  }
+
+  .login-container {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .login-info-box,
+  .login-form-box {
+    padding: 26px 22px;
+    border-radius: 20px;
+  }
+
+  .login-info-box h1 {
+    font-size: 26px;
+  }
+
+  .countdown-number {
+    font-size: 28px;
+  }
+}

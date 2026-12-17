@@ -1,36 +1,53 @@
 const DEADLINE_QUOTES = [
-  'Đang pha ly cà phê để chạy deadline...',
-  'Đang lục tìm dữ liệu năm mới, khoan bấm nhiều lần nhé...',
-  'Chạy nhanh kẻo trễ deadline anh ơi!',
-  'Đang gom toàn bộ việc từ Google Sheets về cho bạn...',
-  'Sắp tới đích rồi, cố lên chút nữa thôi!'
+  'Đang nạp nhiên liệu để phóng thẳng vào kế hoạch...',
+  'Đang pha ly cà phê, chuẩn bị quét sạch deadline!',
+  'Đang đồng bộ dữ liệu từ Google Sheets về cho bạn...',
+  'Khoan bấm thêm nhé, tên lửa đang tăng tốc tối đa!',
+  'Sắp cập bến rồi, chúc bạn một ngày làm việc năng suất!'
 ];
 
 let loaderTimer = null;
 let loaderPct = 0;
 
-function startDeadlineLoader(customMsg) {
+function startDeadlineLoader(customMsg, startPercent = 12) {
   const loader = document.getElementById('globalLoader');
   const msgEl = document.getElementById('loaderMessage');
   const fillEl = document.getElementById('loaderProgressFill');
   const pctEl = document.getElementById('loaderPercentText');
   if (!loader) return;
 
-  loaderPct = 12;
-  if (msgEl) msgEl.textContent = customMsg || DEADLINE_QUOTES[Math.floor(Math.random() * DEADLINE_QUOTES.length)];
+  if (loader.classList.contains('hidden')) {
+    loaderPct = startPercent;
+  } else {
+    loaderPct = Math.max(loaderPct, startPercent);
+  }
+
+  if (msgEl) {
+    msgEl.textContent = customMsg || DEADLINE_QUOTES[Math.floor(Math.random() * DEADLINE_QUOTES.length)];
+  }
   if (fillEl) fillEl.style.width = `${loaderPct}%`;
   if (pctEl) pctEl.textContent = `${loaderPct}%`;
   loader.classList.remove('hidden');
 
   clearInterval(loaderTimer);
   loaderTimer = setInterval(() => {
-    if (loaderPct < 88) {
-      loaderPct += Math.floor(Math.random() * 14) + 5;
-      if (loaderPct > 88) loaderPct = 88;
+    if (loaderPct < 90) {
+      loaderPct += Math.floor(Math.random() * 10) + 4;
+      if (loaderPct > 90) loaderPct = 90;
       if (fillEl) fillEl.style.width = `${loaderPct}%`;
       if (pctEl) pctEl.textContent = `${loaderPct}%`;
     }
-  }, 220);
+  }, 240);
+}
+
+function updateLoaderProgress(percent, customMsg) {
+  const msgEl = document.getElementById('loaderMessage');
+  const fillEl = document.getElementById('loaderProgressFill');
+  const pctEl = document.getElementById('loaderPercentText');
+  loaderPct = Math.max(loaderPct, Math.min(99, percent));
+  if (customMsg && msgEl) msgEl.textContent = customMsg;
+  if (fillEl) fillEl.style.width = `${loaderPct}%`;
+  if (pctEl) pctEl.textContent = `${loaderPct}%`;
 }
 
 function finishDeadlineLoader() {
@@ -40,10 +57,13 @@ function finishDeadlineLoader() {
   const pctEl = document.getElementById('loaderPercentText');
   if (fillEl) fillEl.style.width = '100%';
   if (pctEl) pctEl.textContent = '100%';
-  setTimeout(() => { if (loader) loader.classList.add('hidden'); }, 150);
+  setTimeout(() => {
+    if (loader) loader.classList.add('hidden');
+    loaderPct = 0;
+  }, 180);
 }
 
-async function callApi(action, payload = {}, showLoading = true, loadingMessage = '') {
+async function callApi(action, payload = {}, showLoading = true, loadingMessage = '', keepLoaderOpen = false) {
   if (showLoading) startDeadlineLoader(loadingMessage);
   try {
     const token = localStorage.getItem(APP_CONFIG.STORAGE_KEYS.SESSION_TOKEN) || '';
@@ -61,6 +81,6 @@ async function callApi(action, payload = {}, showLoading = true, loadingMessage 
   } catch (error) {
     return { success: false, message: 'Không thể kết nối máy chủ Google Apps Script.' };
   } finally {
-    if (showLoading) finishDeadlineLoader();
+    if (showLoading && !keepLoaderOpen) finishDeadlineLoader();
   }
 }

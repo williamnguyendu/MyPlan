@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="frontend-github-pages/css/layout.css" />
   <link rel="stylesheet" href="frontend-github-pages/css/calendar.css" />
   <link rel="stylesheet" href="frontend-github-pages/css/stats.css" />
+  <link rel="stylesheet" href="frontend-github-pages/css/mobile.css" />
 </head>
 <body>
   <!-- MÀN HÌNH ĐĂNG NHẬP (CLEAN & MODERN 2 BOX) -->
@@ -774,18 +775,50 @@
     </div>
   </div>
 
-  <!-- LOADING ANIMATION CHẠY DEADLINE + THANH TIẾN ĐỘ -->
+  <!-- LOADING ANIMATION TÊN LỬA CẤT CÁNH + THANH TIẾN ĐỘ HIỆN ĐẠI -->
   <div id="globalLoader" class="loader-overlay hidden">
-    <div class="deadline-loader-card">
-      <div class="deadline-track">
-        <div class="deadline-runner">🏃💨</div>
-        <div class="deadline-flag">🚩</div>
+    <div class="rocket-loader-card">
+      <div class="rocket-stage">
+        <span class="loader-star star-1">✦</span>
+        <span class="loader-star star-2">✧</span>
+        <span class="loader-star star-3">✦</span>
+        <div class="rocket-wrapper">
+          <svg class="rocket-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Khói & Lửa phản lực -->
+            <path class="rocket-flame" d="M26 48C26 48 28 60 32 62C36 60 38 48 38 48H26Z" fill="url(#flameGrad)" />
+            <!-- Cánh trái & phải -->
+            <path d="M22 36L12 46L22 44V36Z" fill="#0ea5e9" />
+            <path d="M42 36L52 46L42 44V36Z" fill="#0ea5e9" />
+            <!-- Thân tên lửa -->
+            <path d="M32 6C24 16 22 28 22 44H42C42 28 40 16 32 6Z" fill="url(#bodyGrad)" stroke="#1d4ed8" stroke-width="2" />
+            <!-- Cửa sổ kính -->
+            <circle cx="32" cy="26" r="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5" />
+            <circle cx="30" cy="24" r="1.8" fill="#ffffff" />
+            <!-- Đáy ống xả -->
+            <rect x="25" y="44" width="14" height="4" rx="2" fill="#1e293b" />
+            <defs>
+              <linearGradient id="bodyGrad" x1="22" y1="6" x2="42" y2="44" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#ffffff" />
+                <stop offset="1" stop-color="#dbeafe" />
+              </linearGradient>
+              <linearGradient id="flameGrad" x1="32" y1="48" x2="32" y2="62" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#fbbf24" />
+                <stop offset="0.6" stop-color="#f97316" />
+                <stop offset="1" stop-color="#ef4444" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="rocket-orbit-ring"></div>
       </div>
-      <div id="loaderMessage" class="deadline-message">Đang chạy hết tốc lực tới deadline...</div>
+
+      <div id="loaderMessage" class="loader-title-text">Đang khởi động động cơ My Plan...</div>
+      <div class="loader-sub-text">Vui lòng chờ giây lát, hệ thống đang đồng bộ</div>
+
       <div class="loader-progress-bar">
         <div id="loaderProgressFill" class="loader-progress-fill" style="width: 10%"></div>
       </div>
-      <div id="loaderPercentText" class="deadline-percent">10%</div>
+      <div id="loaderPercentText" class="loader-percent-pill">10%</div>
     </div>
   </div>
 
@@ -798,5 +831,6 @@
   <script src="frontend-github-pages/js/stats.js"></script>
   <script src="frontend-github-pages/js/groups.js"></script>
   <script src="frontend-github-pages/js/main.js"></script>
+  <script src="frontend-github-pages/js/mobile.js"></script>
 </body>
 </html>

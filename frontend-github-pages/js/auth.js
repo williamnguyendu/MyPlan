@@ -220,7 +220,6 @@ function bindAuthEvents() {
         return;
       }
 
-      // Xoá mật khẩu cũ đã ghi nhớ & token để đăng nhập lại bằng mật khẩu mới
       localStorage.removeItem(APP_CONFIG.STORAGE_KEYS.SESSION_TOKEN);
       localStorage.removeItem(APP_CONFIG.STORAGE_KEYS.REMEMBER_CRED);
       closeChangePasswordModal();
@@ -238,8 +237,14 @@ function bindAuthEvents() {
       const matKhau = document.getElementById('loginPassword').value;
       const remember = document.getElementById('rememberMe').checked;
 
-      const res = await callApi('login', { tenDangNhap, matKhau }, true, 'Đang kiểm tra tài khoản...');
-      if (!res.success) { errBox.textContent = res.message || 'Đăng nhập thất bại.'; errBox.classList.remove('hidden'); return; }
+      // Bước 1: Xác thực (giữ nguyên loading mở xuyên suốt không bị tắt giữa chừng)
+      const res = await callApi('login', { tenDangNhap, matKhau }, true, 'Đang xác thực tài khoản...', true);
+      if (!res || !res.success) {
+        finishDeadlineLoader();
+        errBox.textContent = (res && res.message) || 'Đăng nhập thất bại.';
+        errBox.classList.remove('hidden');
+        return;
+      }
 
       localStorage.setItem(APP_CONFIG.STORAGE_KEYS.SESSION_TOKEN, res.token);
       if (remember) {
@@ -247,8 +252,18 @@ function bindAuthEvents() {
       } else {
         localStorage.removeItem(APP_CONFIG.STORAGE_KEYS.REMEMBER_CRED);
       }
-      const initRes = await callApi('getInitData', { year: getVietnamNow().getFullYear() }, true, 'Đang tải kế hoạch năm hiện tại...');
-      if (initRes.success) enterWorkspace(initRes, true);
+
+      // Bước 2: Tải dữ liệu trang chính trong cùng 1 phiên loading mượt mà
+      updateLoaderProgress(55, 'Đang tải kế hoạch năm hiện tại...');
+      const initRes = await callApi('getInitData', { year: getVietnamNow().getFullYear() }, true, 'Đang tải kế hoạch năm hiện tại...', true);
+
+      if (initRes && initRes.success) {
+        enterWorkspace(initRes, true);
+      } else {
+        errBox.textContent = (initRes && initRes.message) || 'Không thể tải dữ liệu kế hoạch.';
+        errBox.classList.remove('hidden');
+      }
+      finishDeadlineLoader();
     });
   });
 
