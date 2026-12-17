@@ -11,9 +11,28 @@ function getStatusIconSvg(status) {
   return `<svg viewBox="0 0 20 20" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7.5" stroke-dasharray="3.2 2.4"></circle></svg>`;
 }
 
+/**
+ * Kiểm tra công việc quá hạn: thuộc ngày trong quá khứ (GMT+7) và chưa hoàn thành
+ */
+function isTaskOverdue(task) {
+  if (!task || task.trangThai === 'Đã hoàn thành') return false;
+  const parsed = parseTaskDMY(task.ngayThucHien);
+  if (!parsed) return false;
+
+  const now = getVietnamNow();
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const taskMidnight = new Date(parsed.y, parsed.m - 1, parsed.d).getTime();
+  return taskMidnight < todayMidnight;
+}
+
 function buildTaskCardHtml(task, groupLabelHtml = '') {
+  const overdue = isTaskOverdue(task);
+  const titleHint = overdue
+    ? '⚠ Công việc quá hạn! Click xem/sửa • Kéo thả sang ngày hiện tại/tương lai • Chuột phải đổi trạng thái'
+    : 'Click xem/sửa • Kéo thả để đổi ngày/nhóm • Chuột phải đổi nhanh trạng thái';
+
   return `
-    <div class="task-card ${getStatusClass(task.trangThai)}" draggable="true" data-task-id="${escapeHtml(task.maCongViec)}" title="Click xem/sửa • Kéo thả để đổi ngày/nhóm • Chuột phải đổi nhanh trạng thái">
+    <div class="task-card ${getStatusClass(task.trangThai)} ${overdue ? 'is-overdue' : ''}" draggable="true" data-task-id="${escapeHtml(task.maCongViec)}" title="${titleHint}">
       <span class="task-status-icon">${getStatusIconSvg(task.trangThai)}</span>
       <div class="task-card-content">
         ${groupLabelHtml}
@@ -23,9 +42,6 @@ function buildTaskCardHtml(task, groupLabelHtml = '') {
   `;
 }
 
-/**
- * Thanh tiến độ công việc trong tuần tại cột Nhóm công việc (số lượng & %)
- */
 function buildGroupWeekProgressHtml(groupId, weekDateStrSet) {
   const weekTasks = state.tasks.filter(
     (t) => t.nhomCongViec === groupId && weekDateStrSet.has(t.ngayThucHien)
@@ -73,9 +89,6 @@ function buildGroupWeekProgressHtml(groupId, weekDateStrSet) {
   `;
 }
 
-/**
- * Thanh tiến độ tổng hợp của TẤT CẢ công việc trong cả tuần (đặt ngay dưới box/toolbar trước bảng lịch)
- */
 function renderWeekOverallProgressBar(weekDateStrSet) {
   const c = document.getElementById('dailyStatsContainer');
   c.classList.remove('month-mode');
@@ -139,7 +152,6 @@ function renderWeekView() {
   document.getElementById('periodLabel').textContent = `Tuần: ${formatDateDMY(weekDates[0])} — ${formatDateDMY(weekDates[6])}`;
   renderWeekOverallProgressBar(weekDateStrSet);
 
-  // Mỗi box thống kê số lượng công việc từng ngày nằm ngay trên header của cột ngày đó
   document.getElementById('weekTableHead').innerHTML = `<tr><th class="group-col-header">Nhóm công việc</th>${weekDates.map((d) => {
     const dStr = formatDateDMY(d), dow = d.getDay(), isW = dow === 0 || dow === 6, isT = dStr === todayStr;
     const list = state.tasks.filter((t) => t.ngayThucHien === dStr);

@@ -709,6 +709,39 @@
     </div>
   </div>
 
+  <!-- POPUP CHÀO MỪNG & ĐỘNG LỰC MỖI NGÀY -->
+  <div id="welcomeModal" class="modal-backdrop welcome-backdrop hidden">
+    <div class="modal-card modal-welcome">
+      <div class="welcome-hero">
+        <div class="welcome-badge" id="welcomeDateBadge">HÔM NAY</div>
+        <h2 id="welcomeTitle">Chào mừng trở lại!</h2>
+        <p id="welcomeQuote" class="welcome-quote"></p>
+      </div>
+
+      <div class="welcome-body">
+        <div class="welcome-section">
+          <div class="welcome-section-head">
+            <span>Công việc hôm nay</span>
+            <strong id="welcomeTodayTotalBadge" class="welcome-total-pill">0 việc</strong>
+          </div>
+          <div id="welcomeGroupStatsList" class="welcome-group-list"></div>
+        </div>
+
+        <div id="welcomeOverdueBox" class="welcome-overdue-alert hidden">
+          <div class="overdue-alert-icon">!</div>
+          <div class="overdue-alert-content">
+            <strong id="welcomeOverdueTitle">Có công việc chưa hoàn thành từ các ngày trước</strong>
+            <p id="welcomeOverdueDesc">Vui lòng kiểm tra và cập nhật lại ngày thực hiện hoặc trạng thái.</p>
+          </div>
+        </div>
+
+        <div class="welcome-actions">
+          <button type="button" id="btnCloseWelcome" class="btn-primary btn-full">Bắt đầu ngày mới</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 <!-- LOADING ANIMATION CHẠY DEADLINE + THANH TIẾN ĐỘ -->
   <div id="globalLoader" class="loader-overlay hidden">
     <div class="deadline-loader-card">

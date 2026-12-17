@@ -25,9 +25,23 @@ async function renderCurrentPage() {
 document.addEventListener('DOMContentLoaded', async () => {
   updateLiveClock();
   updateLoginYearProgress();
-  setInterval(() => { updateLiveClock(); updateLoginYearProgress(); }, 60000);
+
+  // Cập nhật đồng hồ & thanh tiến độ năm mỗi phút
   setInterval(() => {
-    if (localStorage.getItem(APP_CONFIG.STORAGE_KEYS.SESSION_TOKEN) && state.user) callApi('verifySession', {}, false);
+    updateLiveClock();
+    updateLoginYearProgress();
+  }, 60000);
+
+  // Kiểm tra qua ngày mới để tự động hiện Popup Chào mừng: 1 giờ / lần
+  setInterval(() => {
+    checkNewDayWelcomePopup();
+  }, 60 * 60 * 1000);
+
+  // Giữ phiên trên CacheService phía Server
+  setInterval(() => {
+    if (localStorage.getItem(APP_CONFIG.STORAGE_KEYS.SESSION_TOKEN) && state.user) {
+      callApi('verifySession', {}, false);
+    }
   }, 20 * 60 * 1000);
 
   initPieMonthOptions();
@@ -48,9 +62,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   prefillRememberedCredentials();
   window.addEventListener('session-expired', showLoginScreen);
 
+  // F5/Refresh trang: truyền isFreshLogin = false để không bật lại popup chào mừng nếu đã hiện trong ngày
   if (localStorage.getItem(APP_CONFIG.STORAGE_KEYS.SESSION_TOKEN)) {
     const res = await callApi('getInitData', { year: getVietnamNow().getFullYear() }, true, 'Đang tải kế hoạch năm hiện tại...');
-    if (res && res.success) { enterWorkspace(res); return; }
+    if (res && res.success) {
+      enterWorkspace(res, false);
+      return;
+    }
   }
   showLoginScreen();
 });

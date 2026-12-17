@@ -101,7 +101,19 @@ function renderGoalStatsTable(year) {
   const head = '<th>Nhóm công việc</th><th>Mục tiêu năm</th>' + Array.from({ length: 12 }, (_, i) => `<th>T${i + 1}</th>`).join('') + '<th>Tổng</th><th>Tiến độ thực hiện (% &amp; Số lượng)</th>';
   const body = rows.map(({ gl, mc, prog }) => {
     const g = gInfo[gl.nhomCongViec];
-    const bar = prog.total ? `<div class="stacked-bar-track"><div class="stacked-seg-todo" style="width:${prog.todoPct.toFixed(1)}%"></div><div class="stacked-seg-doing" style="width:${prog.doingPct.toFixed(1)}%"></div><div class="stacked-seg-done" style="width:${prog.donePct.toFixed(1)}%"></div></div><div class="stacked-bar-legend"><span class="stacked-legend-chip"><i class="dot dot-todo"></i> ${prog.todo} (${prog.todoPct.toFixed(0)}%)</span><span class="stacked-legend-chip"><i class="dot dot-doing"></i> ${prog.doing} (${prog.doingPct.toFixed(0)}%)</span><span class="stacked-legend-chip"><i class="dot dot-done"></i> ${prog.done} (${prog.donePct.toFixed(0)}%)</span></div>` : `<span style="font-size:12px;color:#94a3b8;">Chưa gắn công việc (0)</span>`;
+    // Thứ tự hiển thị mới: Đã hoàn thành -> Đang thực hiện -> Chưa thực hiện
+    const bar = prog.total
+      ? `<div class="stacked-bar-track">
+           <div class="stacked-seg-done" style="width:${prog.donePct.toFixed(1)}%" title="Đã hoàn thành: ${prog.done}"></div>
+           <div class="stacked-seg-doing" style="width:${prog.doingPct.toFixed(1)}%" title="Đang thực hiện: ${prog.doing}"></div>
+           <div class="stacked-seg-todo" style="width:${prog.todoPct.toFixed(1)}%" title="Chưa thực hiện: ${prog.todo}"></div>
+         </div>
+         <div class="stacked-bar-legend">
+           <span class="stacked-legend-chip"><i class="dot dot-done"></i> ${prog.done} (${prog.donePct.toFixed(0)}%)</span>
+           <span class="stacked-legend-chip"><i class="dot dot-doing"></i> ${prog.doing} (${prog.doingPct.toFixed(0)}%)</span>
+           <span class="stacked-legend-chip"><i class="dot dot-todo"></i> ${prog.todo} (${prog.todoPct.toFixed(0)}%)</span>
+         </div>`
+      : `<span style="font-size:12px;color:#94a3b8;">Chưa gắn công việc (0)</span>`;
     return `<tr><td class="heatmap-month-label">${g ? `${escapeHtml(g.tenNhomCongViec)} ${getGroupTypeBadgeHtml(g.loaiCongViec)}` : '<span style="color:#64748b;font-style:italic;">Chưa phân nhóm</span>'}</td><td class="goal-stats-name-cell"><div>${escapeHtml(gl.tenMucTieu)}</div><span style="font-size:11px;color:#64748b;">T${gl.thangThucHien}/${gl.namThucHien}</span></td>${Array.from({ length: 12 }, (_, i) => `<td style="${getHeatmapCellStyle(mc[i + 1], maxC)}">${mc[i + 1]}</td>`).join('')}<td class="heatmap-total-col">${prog.total}</td><td class="goal-stats-progress-cell">${bar}</td></tr>`;
   }).join('');
   el.innerHTML = `<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`;
