@@ -70,12 +70,13 @@ th.weekend-col .th-day-stats { border-color: #fecdd3; }
 .wop-track { width: 100%; height: 11px; background: #e2e8f0; border-radius: 999px; overflow: hidden; display: flex; }
 .wop-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
 
-/* Week & Goals Matrix tables + Sticky cột Nhóm công việc */
+/* Week & Goals Matrix tables + Sticky cả Dòng tiêu đề (top) lẫn Cột Nhóm công việc (left) */
 .calendar-table-wrapper {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  overflow-x: auto;
+  overflow: auto;
+  max-height: calc(100vh - 220px);
   box-shadow: var(--shadow-card);
   position: relative;
 }
@@ -83,16 +84,47 @@ th.weekend-col .th-day-stats { border-color: #fecdd3; }
 .goals-matrix-table { min-width: 2420px; }
 .goals-matrix-table th:not(.group-col-header), .goals-matrix-table td:not(.group-name-cell) { width: 185px; min-width: 185px; }
 .week-table th, .week-table td { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); vertical-align: top; }
-.week-table th { background: #f8fbff; padding: 12px 9px; text-align: center; }
 
-.week-table th.group-col-header {
-  width: 205px; min-width: 205px; background: var(--primary-soft); color: var(--primary);
-  font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: 0.4px;
-  position: sticky; left: 0; z-index: 15; box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.1);
+/* Cố định dòng tiêu đề Thứ (Lịch công việc) & dòng Tháng (Mục tiêu năm) khi scroll dọc */
+.week-table thead th {
+  background: #f8fbff;
+  padding: 12px 9px;
+  text-align: center;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-shadow: 0 2px 6px -2px rgba(15, 23, 42, 0.08);
 }
+
+/* Ô góc giao nhau (Nhóm công việc + Thứ/Tháng) luôn nằm trên cùng khi cuộn 2 chiều */
+.week-table thead th.group-col-header {
+  width: 205px;
+  min-width: 205px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 800;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  box-shadow: 2px 2px 6px -2px rgba(15, 23, 42, 0.14);
+}
+
+/* Cố định cột Nhóm công việc khi scroll ngang */
 .week-table td.group-name-cell {
-  width: 205px; min-width: 205px; padding: 12px; font-weight: 700; color: var(--text-main);
-  background: #fafcff; position: sticky; left: 0; z-index: 10; box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.1);
+  width: 205px;
+  min-width: 205px;
+  padding: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+  background: #fafcff;
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.1);
 }
 .week-table td.group-unassigned-cell { background: #f8fafc; color: var(--text-muted); font-style: italic; }
 
@@ -155,7 +187,7 @@ th.weekend-col .th-day-stats { border-color: #fecdd3; }
 .task-card:active { cursor: grabbing; }
 .task-card:hover { transform: translateY(-1.5px); box-shadow: 0 6px 14px -4px rgba(15, 23, 42, 0.12); }
 
-/* Hiệu ứng vòng đỏ lan toả cho công việc quá hạn (ngày quá khứ & Chưa thực hiện / Đang thực hiện) */
+/* Hiệu ứng vòng đỏ lan toả cho công việc quá hạn */
 .task-card.is-overdue {
   border-color: #ef4444 !important;
   border-left-color: #dc2626 !important;
@@ -163,15 +195,9 @@ th.weekend-col .th-day-stats { border-color: #fecdd3; }
   z-index: 2;
 }
 @keyframes overduePulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55);
-  }
-  70% {
-    box-shadow: 0 0 0 7px rgba(239, 68, 68, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
-  }
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+  70% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
 }
 
 .goal-card-stacked { flex-direction: column; gap: 6px; cursor: grab; }
