@@ -129,6 +129,7 @@
           <span class="user-avatar" id="userAvatarChar">U</span>
           <span id="currentUserBadge" class="user-badge"></span>
         </div>
+        <button id="btnOpenChangePassword" class="btn-outline" title="Đổi mật khẩu tài khoản">Đổi mật khẩu</button>
         <button id="btnLogout" class="btn-logout">Đăng xuất</button>
       </div>
     </header>
@@ -341,9 +342,9 @@
                 <p>Số lượng công việc thuộc từng mục tiêu theo tháng và thanh tiến độ tỷ lệ trạng thái thực hiện</p>
               </div>
               <div class="status-legend">
-                <span class="legend-item"><i class="dot dot-todo"></i> Chưa thực hiện</span>
-                <span class="legend-item"><i class="dot dot-doing"></i> Đang thực hiện</span>
                 <span class="legend-item"><i class="dot dot-done"></i> Đã hoàn thành</span>
+                <span class="legend-item"><i class="dot dot-doing"></i> Đang thực hiện</span>
+                <span class="legend-item"><i class="dot dot-todo"></i> Chưa thực hiện</span>
               </div>
             </div>
             <div class="heatmap-scroll">
@@ -672,7 +673,7 @@
         <div class="form-remember">
           <label class="checkbox-label">
             <input type="checkbox" id="groupActive" checked />
-            <span>Đang sử dụng (Hiển thị trên lịch)</span>
+            <span>Trạng thái: Bật (Hiển thị trên lịch)</span>
           </label>
         </div>
 
@@ -742,7 +743,38 @@
     </div>
   </div>
 
-<!-- LOADING ANIMATION CHẠY DEADLINE + THANH TIẾN ĐỘ -->
+  <!-- POPUP ĐỔI MẬT KHẨU -->
+  <div id="changePasswordModal" class="modal-backdrop hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>Đổi mật khẩu</h3>
+        <button id="btnCloseChangePwModal" class="icon-btn">&times;</button>
+      </div>
+      <form id="changePasswordForm" class="modal-body" autocomplete="off">
+        <div class="form-group">
+          <label for="cpCurrentPassword">Mật khẩu hiện tại <span class="req">*</span></label>
+          <input type="password" id="cpCurrentPassword" placeholder="Nhập mật khẩu hiện tại" required />
+        </div>
+        <div class="form-group">
+          <label for="cpNewPassword">Mật khẩu mới <span class="req">*</span></label>
+          <input type="password" id="cpNewPassword" placeholder="Nhập mật khẩu mới" required />
+        </div>
+        <div class="form-group">
+          <label for="cpConfirmPassword">Nhập lại mật khẩu mới <span class="req">*</span></label>
+          <input type="password" id="cpConfirmPassword" placeholder="Nhập lại mật khẩu mới" required />
+        </div>
+        <div id="changePwError" class="error-banner hidden"></div>
+        <div class="modal-footer">
+          <div class="footer-right">
+            <button type="button" id="btnCancelChangePw" class="btn-outline">Huỷ</button>
+            <button type="submit" id="btnSubmitChangePw" class="btn-primary">Cập nhật mật khẩu</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- LOADING ANIMATION CHẠY DEADLINE + THANH TIẾN ĐỘ -->
   <div id="globalLoader" class="loader-overlay hidden">
     <div class="deadline-loader-card">
       <div class="deadline-track">

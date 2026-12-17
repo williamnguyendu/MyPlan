@@ -45,20 +45,200 @@ function renderGoalsPage() {
           ? `<div class="goal-card-progress-mini"><div class="mini-bar-bg"><span class="stacked-seg-done" style="width:${st.donePct.toFixed(1)}%"></span><span class="stacked-seg-doing" style="width:${st.doingPct.toFixed(1)}%"></span><span class="stacked-seg-todo" style="width:${st.todoPct.toFixed(1)}%"></span></div><span>${st.done}/${st.total}</span></div>`
           : '';
         return `
-          <div class="task-card goal-card-stacked ${getStatusClass(gl.trangThai)}" data-goal-id="${escapeHtml(gl.maMucTieu)}">
+          <div class="task-card goal-card-stacked ${getStatusClass(gl.trangThai)}" draggable="true" data-goal-id="${escapeHtml(gl.maMucTieu)}" title="Click xem/sửa • Kéo thả đổi tháng/nhóm • Chuột phải đổi nhanh trạng thái">
             <div class="goal-card-title">${escapeHtml(gl.tenMucTieu)}</div>
             ${prog}
           </div>
         `;
       }).join('');
-      cells += `<td class="calendar-cell ${isNow ? 'today-col' : ''}"><div class="task-list">${cards}</div><button type="button" class="cell-add-btn" data-add-goal-group="${escapeHtml(row.id)}" data-add-goal-month="${m}">+ Tạo mục tiêu</button></td>`;
+      cells += `<td class="calendar-cell ${isNow ? 'today-col' : ''}" data-drop-goal-group="${escapeHtml(row.id)}" data-drop-goal-month="${m}"><div class="task-list">${cards}</div><button type="button" class="cell-add-btn" data-add-goal-group="${escapeHtml(row.id)}" data-add-goal-month="${m}">+ Tạo mục tiêu</button></td>`;
     }
     return `<tr><td class="group-name-cell ${row.isUnassigned ? 'group-unassigned-cell' : ''}"><div>${escapeHtml(row.name)}</div>${!row.isUnassigned ? getGroupTypeBadgeHtml(row.loai) : ''}</td>${cells}</tr>`;
   }).join('');
 
-  tbody.querySelectorAll('[data-goal-id]').forEach((c) => c.addEventListener('click', (e) => { e.stopPropagation(); const g = state.goals.find((x) => x.maMucTieu === c.dataset.goalId); if (g) openGoalModal(g); }));
-  tbody.querySelectorAll('[data-add-goal-month]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); openGoalModal(null, b.dataset.addGoalGroup || '', parseInt(b.dataset.addGoalMonth, 10), year); }));
+  bindGoalCardInteractions(tbody, year);
+  bindGoalDropZones(tbody);
 }
+
+/* ==========================================================================
+   KÉO THẢ MỤC TIÊU SANG THÁNG / NHÓM KHÁC (DRAG & DROP)
+   ========================================================================== */
+
+let draggedGoalId = null;
+
+function bindGoalCardInteractions(tbody, year) {
+  tbody.querySelectorAll('[data-goal-id]').forEach((card) => {
+    card.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeTaskContextMenu();
+      const g = state.goals.find((x) => x.maMucTieu === card.dataset.goalId);
+      if (g) openGoalModal(g);
+    });
+
+    card.addEventListener('contextmenu', (e) => {
+      const g = state.goals.find((x) => x.maMucTieu === card.dataset.goalId);
+      if (g) openGoalContextMenu(e, g);
+    });
+
+    card.addEventListener('dragstart', (e) => {
+      closeTaskContextMenu();
+      draggedGoalId = card.dataset.goalId;
+      e.dataTransfer.setData('text/plain', draggedGoalId);
+      e.dataTransfer.effectAllowed = 'move';
+      setTimeout(() => card.classList.add('is-dragging'), 0);
+    });
+
+    card.addEventListener('dragend', () => {
+      card.classList.remove('is-dragging');
+      draggedGoalId = null;
+      tbody.querySelectorAll('.drag-over').forEach((el) => el.classList.remove('drag-over'));
+    });
+  });
+
+  tbody.querySelectorAll('[data-add-goal-month]').forEach((b) => {
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeTaskContextMenu();
+      openGoalModal(null, b.dataset.addGoalGroup || '', parseInt(b.dataset.addGoalMonth, 10), year);
+    });
+  });
+}
+
+function bindGoalDropZones(tbody) {
+  tbody.querySelectorAll('[data-drop-goal-month]').forEach((zone) => {
+    zone.addEventListener('dragover', (e) => {
+      if (!draggedGoalId) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      zone.classList.add('drag-over');
+    });
+
+    zone.addEventListener('dragleave', (e) => {
+      if (!zone.contains(e.relatedTarget)) zone.classList.remove('drag-over');
+    });
+
+    zone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      zone.classList.remove('drag-over');
+      const goalId = e.dataTransfer.getData('text/plain') || draggedGoalId;
+      draggedGoalId = null;
+      if (!goalId) return;
+
+      const targetMonth = parseInt(zone.dataset.dropGoalMonth, 10);
+      const targetGroup = zone.dataset.dropGoalGroup || '';
+      moveGoalToCell(goalId, targetMonth, targetGroup);
+    });
+  });
+}
+
+async function moveGoalToCell(goalId, newMonth, newGroupId) {
+  const idx = state.goals.findIndex((g) => g.maMucTieu === goalId);
+  if (idx === -1) return;
+
+  const goal = state.goals[idx];
+  if (Number(goal.thangThucHien) === newMonth && (goal.nhomCongViec || '') === newGroupId) return;
+
+  const snapGoals = state.goals.map((g) => ({ ...g }));
+  const updatedGoal = { ...goal, thangThucHien: newMonth, nhomCongViec: newGroupId };
+
+  state.goals[idx] = updatedGoal;
+  renderCurrentPage();
+
+  setSyncStatus(1);
+  const res = await callApi('saveGoal', {
+    isEdit: true,
+    maMucTieu: updatedGoal.maMucTieu,
+    tenMucTieu: updatedGoal.tenMucTieu,
+    moTa: updatedGoal.moTa || '',
+    nhomCongViec: updatedGoal.nhomCongViec,
+    thangThucHien: updatedGoal.thangThucHien,
+    namThucHien: updatedGoal.namThucHien,
+    trangThai: updatedGoal.trangThai
+  }, false);
+  setSyncStatus(-1);
+
+  if (!res || !res.success) { state.goals = snapGoals; renderCurrentPage(); return; }
+  if (res.goal) {
+    const newIdx = state.goals.findIndex((g) => g.maMucTieu === goalId);
+    if (newIdx !== -1) state.goals[newIdx] = res.goal;
+  }
+}
+
+/* ==========================================================================
+   MENU CHUỘT PHẢI ĐỔI NHANH TRẠNG THÁI MỤC TIÊU
+   ========================================================================== */
+
+function openGoalContextMenu(event, goal) {
+  event.preventDefault();
+  event.stopPropagation();
+  closeTaskContextMenu();
+
+  const allStatuses = ['Chưa thực hiện', 'Đang thực hiện', 'Đã hoàn thành'];
+  const allowed = STATUS_TRANSITIONS[goal.trangThai] || allStatuses;
+
+  const menu = document.createElement('div');
+  menu.className = 'task-context-menu';
+  menu.innerHTML = `
+    <div class="ctx-header">Đổi nhanh trạng thái mục tiêu</div>
+    ${allStatuses.map((st) => {
+      const isCurrent = goal.trangThai === st;
+      const isAllowed = allowed.includes(st);
+      return `<button type="button" class="ctx-item ${isCurrent ? 'is-current' : ''}" data-ctx-goal-status="${st}" ${!isAllowed || isCurrent ? 'disabled' : ''}><span class="ctx-item-left"><span class="task-status-icon">${getStatusIconSvg(st)}</span><span>${st}</span></span>${isCurrent ? '<span class="ctx-current-badge">Hiện tại</span>' : ''}</button>`;
+    }).join('')}
+  `;
+
+  document.body.appendChild(menu);
+  activeContextMenuEl = menu;
+
+  const rect = menu.getBoundingClientRect();
+  let left = event.clientX, top = event.clientY;
+  if (left + rect.width > window.innerWidth - 8) left = window.innerWidth - rect.width - 8;
+  if (top + rect.height > window.innerHeight - 8) top = window.innerHeight - rect.height - 8;
+  menu.style.left = `${Math.max(8, left)}px`;
+  menu.style.top = `${Math.max(8, top)}px`;
+
+  menu.querySelectorAll('[data-ctx-goal-status]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const nextStatus = btn.dataset.ctxGoalStatus;
+      closeTaskContextMenu();
+      quickUpdateGoalStatus(goal, nextStatus);
+    });
+  });
+}
+
+async function quickUpdateGoalStatus(goal, nextStatus) {
+  if (goal.trangThai === nextStatus) return;
+  const snapGoals = state.goals.map((g) => ({ ...g }));
+  const idx = state.goals.findIndex((g) => g.maMucTieu === goal.maMucTieu);
+  if (idx === -1) return;
+
+  state.goals[idx] = { ...state.goals[idx], trangThai: nextStatus };
+  renderCurrentPage();
+
+  setSyncStatus(1);
+  const res = await callApi('saveGoal', {
+    isEdit: true,
+    maMucTieu: goal.maMucTieu,
+    tenMucTieu: goal.tenMucTieu,
+    moTa: goal.moTa || '',
+    nhomCongViec: goal.nhomCongViec || '',
+    thangThucHien: goal.thangThucHien,
+    namThucHien: goal.namThucHien,
+    trangThai: nextStatus
+  }, false);
+  setSyncStatus(-1);
+
+  if (!res || !res.success) { state.goals = snapGoals; renderCurrentPage(); return; }
+  if (res.goal) {
+    const newIdx = state.goals.findIndex((g) => g.maMucTieu === goal.maMucTieu);
+    if (newIdx !== -1) state.goals[newIdx] = res.goal;
+  }
+}
+
+/* ==========================================================================
+   POPUP MỤC TIÊU NĂM
+   ========================================================================== */
 
 function openGoalModal(goal = null, defaultGroupId = '', defaultMonth = 1, defaultYear = getVietnamNow().getFullYear()) {
   state.editingGoal = goal;
@@ -235,9 +415,9 @@ async function handleDeleteGoalClick() {
 }
 
 function bindGoalEvents() {
-  document.getElementById('btnPrevGoalYear').addEventListener('click', () => { if (state.goalsYear > getVietnamNow().getFullYear() - 5) { state.goalsYear--; renderGoalsPage(); } });
-  document.getElementById('btnNextGoalYear').addEventListener('click', () => { if (state.goalsYear < getVietnamNow().getFullYear() + 5) { state.goalsYear++; renderGoalsPage(); } });
-  document.getElementById('btnCurrentGoalYear').addEventListener('click', () => { state.goalsYear = getVietnamNow().getFullYear(); renderGoalsPage(); });
+  document.getElementById('btnPrevGoalYear').addEventListener('click', () => { if (state.goalsYear > getVietnamNow().getFullYear() - 5) { state.goalsYear--; renderCurrentPage(); } });
+  document.getElementById('btnNextGoalYear').addEventListener('click', () => { if (state.goalsYear < getVietnamNow().getFullYear() + 5) { state.goalsYear++; renderCurrentPage(); } });
+  document.getElementById('btnCurrentGoalYear').addEventListener('click', () => { state.goalsYear = getVietnamNow().getFullYear(); renderCurrentPage(); });
   document.getElementById('btnQuickNewGoal').addEventListener('click', () => { const now = getVietnamNow(); openGoalModal(null, '', state.goalsYear === now.getFullYear() ? now.getMonth() + 1 : 1, state.goalsYear); });
   setupGoalGroupAutocomplete(); setupGoalTaskAutocomplete();
   document.getElementById('goalYearSelect').addEventListener('change', () => { document.getElementById('goalTasksYearLabel').textContent = `Năm ${document.getElementById('goalYearSelect').value}`; });

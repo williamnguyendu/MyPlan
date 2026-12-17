@@ -44,8 +44,6 @@ function showWelcomePopup() {
   const now = getVietnamNow();
   const todayStr = formatDateDMY(now);
   const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-
-  // Lưu ngày đã hiển thị vào localStorage để F5/refresh trang trong ngày không bị bật lại
   localStorage.setItem(WELCOME_STORAGE_KEY, todayStr);
 
   const uname = state.user?.tenDangNhap || 'bạn';
@@ -54,7 +52,6 @@ function showWelcomePopup() {
   document.getElementById('welcomeQuote').textContent =
     `"${MOTIVATIONAL_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_QUOTES.length)]}"`;
 
-  // Thống kê công việc hôm nay theo từng nhóm
   const todayTasks = state.tasks.filter((t) => t.ngayThucHien === todayStr);
   document.getElementById('welcomeTodayTotalBadge').textContent = `${todayTasks.length} công việc`;
 
@@ -73,14 +70,10 @@ function showWelcomePopup() {
     groupListEl.innerHTML = `<div class="welcome-empty-note">Hôm nay bạn chưa có công việc nào được lên lịch.</div>`;
   } else {
     groupListEl.innerHTML = entries
-      .map(([gId, cnt]) => {
-        const gName = groupMap[gId] || gId;
-        return `<div class="welcome-group-row"><span>${escapeHtml(gName)}</span><span class="welcome-group-count">${cnt} việc</span></div>`;
-      })
+      .map(([gId, cnt]) => `<div class="welcome-group-row"><span>${escapeHtml(groupMap[gId] || gId)}</span><span class="welcome-group-count">${cnt} việc</span></div>`)
       .join('');
   }
 
-  // Đếm công việc chưa hoàn thành trong các ngày trước
   const overdueTasks = state.tasks.filter((t) => {
     if (t.trangThai === 'Đã hoàn thành') return false;
     const p = parseTaskDMY(t.ngayThucHien);
@@ -106,9 +99,7 @@ function checkNewDayWelcomePopup() {
   if (!state.user) return;
   const todayStr = getTodayStrVN();
   const lastShown = localStorage.getItem(WELCOME_STORAGE_KEY) || '';
-  if (lastShown !== todayStr) {
-    showWelcomePopup();
-  }
+  if (lastShown !== todayStr) showWelcomePopup();
 }
 
 function updateLoginYearProgress() {
@@ -146,6 +137,7 @@ function showLoginScreen() {
   updateLoginYearProgress();
   document.getElementById('appView').classList.add('hidden');
   document.getElementById('welcomeModal')?.classList.add('hidden');
+  document.getElementById('changePasswordModal')?.classList.add('hidden');
   document.getElementById('loginView').classList.remove('hidden');
   prefillRememberedCredentials();
 }
@@ -167,17 +159,73 @@ function enterWorkspace(initData, isFreshLogin = false) {
   populateGroupFilterSelects();
   switchPage('calendar');
 
-  // Chỉ hiện popup khi vừa đăng nhập mới hoặc khi bước sang ngày mới (không hiện lại khi F5/refresh)
-  if (isFreshLogin) {
-    showWelcomePopup();
-  } else {
-    checkNewDayWelcomePopup();
-  }
+  if (isFreshLogin) showWelcomePopup();
+  else checkNewDayWelcomePopup();
+}
+
+function openChangePasswordModal() {
+  document.getElementById('cpCurrentPassword').value = '';
+  document.getElementById('cpNewPassword').value = '';
+  document.getElementById('cpConfirmPassword').value = '';
+  document.getElementById('changePwError').classList.add('hidden');
+  document.getElementById('changePasswordModal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('cpCurrentPassword').focus(), 40);
+}
+
+function closeChangePasswordModal() {
+  document.getElementById('changePasswordModal')?.classList.add('hidden');
 }
 
 function bindAuthEvents() {
   document.getElementById('btnCloseWelcome')?.addEventListener('click', () => {
     document.getElementById('welcomeModal')?.classList.add('hidden');
+  });
+
+  document.getElementById('btnOpenChangePassword')?.addEventListener('click', openChangePasswordModal);
+  document.getElementById('btnCloseChangePwModal')?.addEventListener('click', closeChangePasswordModal);
+  document.getElementById('btnCancelChangePw')?.addEventListener('click', closeChangePasswordModal);
+
+  document.getElementById('changePasswordForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btnSubmitChangePw');
+    await withClickGuard('changePassword', btn, async () => {
+      const errBox = document.getElementById('changePwError');
+      errBox.classList.add('hidden');
+
+      const currentPassword = document.getElementById('cpCurrentPassword').value;
+      const newPassword = document.getElementById('cpNewPassword').value;
+      const confirmPassword = document.getElementById('cpConfirmPassword').value;
+
+      if (newPassword !== confirmPassword) {
+        errBox.textContent = 'Hai lần nhập mật khẩu mới không giống nhau.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (newPassword === currentPassword) {
+        errBox.textContent = 'Mật khẩu mới phải khác mật khẩu hiện tại.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const res = await callApi(
+        'changePassword',
+        { currentPassword, newPassword, confirmPassword },
+        true,
+        'Đang cập nhật mật khẩu mới...'
+      );
+
+      if (!res || !res.success) {
+        errBox.textContent = (res && res.message) || 'Không thể đổi mật khẩu.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      // Xoá mật khẩu cũ đã ghi nhớ & token để đăng nhập lại bằng mật khẩu mới
+      localStorage.removeItem(APP_CONFIG.STORAGE_KEYS.SESSION_TOKEN);
+      localStorage.removeItem(APP_CONFIG.STORAGE_KEYS.REMEMBER_CRED);
+      closeChangePasswordModal();
+      showLoginScreen();
+    });
   });
 
   document.getElementById('loginForm').addEventListener('submit', async (e) => {
