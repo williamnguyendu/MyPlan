@@ -1,25 +1,34 @@
-function switchPage(page) {
+async function switchPage(page) {
   state.activePage = page;
   document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.page === page));
   ['goals', 'calendar', 'stats', 'groups'].forEach((p) => {
-    const id = 'page' + p.charAt(0).toUpperCase() + p.slice(1);
-    document.getElementById(id).classList.toggle('hidden', page !== p);
+    document.getElementById('page' + p.charAt(0).toUpperCase() + p.slice(1)).classList.toggle('hidden', page !== p);
   });
-  renderCurrentPage();
+  await renderCurrentPage();
 }
 
-function renderCurrentPage() {
-  if (state.activePage === 'goals') renderGoalsPage();
-  else if (state.activePage === 'calendar') renderCalendarPage();
-  else if (state.activePage === 'stats') renderStatsPage();
-  else if (state.activePage === 'groups') renderGroupsPage();
+async function renderCurrentPage() {
+  if (state.activePage === 'goals') {
+    await ensureYearLoaded(state.goalsYear);
+    renderGoalsPage();
+  } else if (state.activePage === 'calendar') {
+    await ensureYearLoaded(state.anchorDate.getFullYear());
+    renderCalendarPage();
+  } else if (state.activePage === 'stats') {
+    await ensureYearLoaded(state.heatmapYear);
+    renderStatsPage();
+  } else if (state.activePage === 'groups') {
+    renderGroupsPage();
+  }
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
   updateLiveClock();
   updateLoginYearProgress();
   setInterval(() => { updateLiveClock(); updateLoginYearProgress(); }, 60000);
-  setInterval(() => { if (localStorage.getItem(APP_CONFIG.STORAGE_KEYS.SESSION_TOKEN) && state.user) callApi('verifySession', {}, false); }, 20 * 60 * 1000);
+  setInterval(() => {
+    if (localStorage.getItem(APP_CONFIG.STORAGE_KEYS.SESSION_TOKEN) && state.user) callApi('verifySession', {}, false);
+  }, 20 * 60 * 1000);
 
   initPieMonthOptions();
   initGoalMonthAndYearOptions();
@@ -40,7 +49,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.addEventListener('session-expired', showLoginScreen);
 
   if (localStorage.getItem(APP_CONFIG.STORAGE_KEYS.SESSION_TOKEN)) {
-    const res = await callApi('getInitData', {});
+    const res = await callApi('getInitData', { year: getVietnamNow().getFullYear() }, true, 'Đang tải kế hoạch năm hiện tại...');
     if (res && res.success) { enterWorkspace(res); return; }
   }
   showLoginScreen();

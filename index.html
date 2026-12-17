@@ -709,9 +709,19 @@
     </div>
   </div>
 
-  <!-- LOADING OVERLAY -->
+<!-- LOADING ANIMATION CHẠY DEADLINE + THANH TIẾN ĐỘ -->
   <div id="globalLoader" class="loader-overlay hidden">
-    <div class="spinner"></div>
+    <div class="deadline-loader-card">
+      <div class="deadline-track">
+        <div class="deadline-runner">🏃💨</div>
+        <div class="deadline-flag">🚩</div>
+      </div>
+      <div id="loaderMessage" class="deadline-message">Đang chạy hết tốc lực tới deadline...</div>
+      <div class="loader-progress-bar">
+        <div id="loaderProgressFill" class="loader-progress-fill" style="width: 10%"></div>
+      </div>
+      <div id="loaderPercentText" class="deadline-percent">10%</div>
+    </div>
   </div>
 
   <script src="frontend-github-pages/js/config.js"></script>

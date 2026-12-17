@@ -29,6 +29,7 @@ function prefillRememberedCredentials() {
 
 function showLoginScreen() {
   state.user = null;
+  state.loadedYears = new Set();
   updateLoginYearProgress();
   document.getElementById('appView').classList.add('hidden');
   document.getElementById('loginView').classList.remove('hidden');
@@ -41,6 +42,7 @@ function enterWorkspace(initData) {
   state.tasks = initData.tasks || [];
   state.goals = initData.goals || [];
   state.goalTasks = initData.goalTasks || [];
+  state.loadedYears = new Set([initData.year || getVietnamNow().getFullYear()]);
 
   const uname = state.user.tenDangNhap || 'U';
   document.getElementById('currentUserBadge').textContent = uname;
@@ -55,28 +57,34 @@ function enterWorkspace(initData) {
 function bindAuthEvents() {
   document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const errBox = document.getElementById('loginError');
-    errBox.classList.add('hidden');
-    const tenDangNhap = document.getElementById('loginUsername').value.trim();
-    const matKhau = document.getElementById('loginPassword').value;
-    const remember = document.getElementById('rememberMe').checked;
+    const btn = document.getElementById('btnLoginSubmit');
+    await withClickGuard('login', btn, async () => {
+      const errBox = document.getElementById('loginError');
+      errBox.classList.add('hidden');
+      const tenDangNhap = document.getElementById('loginUsername').value.trim();
+      const matKhau = document.getElementById('loginPassword').value;
+      const remember = document.getElementById('rememberMe').checked;
 
-    const res = await callApi('login', { tenDangNhap, matKhau });
-    if (!res.success) { errBox.textContent = res.message || 'Đăng nhập thất bại.'; errBox.classList.remove('hidden'); return; }
+      const res = await callApi('login', { tenDangNhap, matKhau }, true, 'Đang kiểm tra tài khoản...');
+      if (!res.success) { errBox.textContent = res.message || 'Đăng nhập thất bại.'; errBox.classList.remove('hidden'); return; }
 
-    localStorage.setItem(APP_CONFIG.STORAGE_KEYS.SESSION_TOKEN, res.token);
-    if (remember) {
-      localStorage.setItem(APP_CONFIG.STORAGE_KEYS.REMEMBER_CRED, JSON.stringify({ u: tenDangNhap, p: btoa(matKhau), expiresAt: Date.now() + APP_CONFIG.REMEMBER_DAYS * 86400000 }));
-    } else {
-      localStorage.removeItem(APP_CONFIG.STORAGE_KEYS.REMEMBER_CRED);
-    }
-    const initRes = await callApi('getInitData', {});
-    if (initRes.success) enterWorkspace(initRes);
+      localStorage.setItem(APP_CONFIG.STORAGE_KEYS.SESSION_TOKEN, res.token);
+      if (remember) {
+        localStorage.setItem(APP_CONFIG.STORAGE_KEYS.REMEMBER_CRED, JSON.stringify({ u: tenDangNhap, p: btoa(matKhau), expiresAt: Date.now() + APP_CONFIG.REMEMBER_DAYS * 86400000 }));
+      } else {
+        localStorage.removeItem(APP_CONFIG.STORAGE_KEYS.REMEMBER_CRED);
+      }
+      const initRes = await callApi('getInitData', { year: getVietnamNow().getFullYear() }, true, 'Đang tải kế hoạch năm hiện tại...');
+      if (initRes.success) enterWorkspace(initRes);
+    });
   });
 
   document.getElementById('btnLogout').addEventListener('click', async () => {
-    await callApi('logout', {});
-    localStorage.removeItem(APP_CONFIG.STORAGE_KEYS.SESSION_TOKEN);
-    showLoginScreen();
+    const btn = document.getElementById('btnLogout');
+    await withClickGuard('logout', btn, async () => {
+      await callApi('logout', {}, false);
+      localStorage.removeItem(APP_CONFIG.STORAGE_KEYS.SESSION_TOKEN);
+      showLoginScreen();
+    });
   });
 }

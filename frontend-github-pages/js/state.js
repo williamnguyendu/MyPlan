@@ -94,3 +94,48 @@ function computeTaskProgressStats(taskIds) {
 }
 function getLinkedTaskIdsOfGoal(maMT) { return state.goalTasks.filter((l) => l.maMucTieu === maMT).map((l) => l.maCongViec); }
 function getLinkedGoalIdsOfTask(maCV) { return state.goalTasks.filter((l) => l.maCongViec === maCV).map((l) => l.maMucTieu); }
+
+state.loadedYears = new Set();
+const inFlightGuards = new Set();
+
+/**
+ * Chống click đúp nhiều lần vào cùng một nút/hành động
+ */
+async function withClickGuard(guardKey, btnEl, asyncFn) {
+  if (inFlightGuards.has(guardKey)) return;
+  inFlightGuards.add(guardKey);
+  if (btnEl) btnEl.disabled = true;
+  try {
+    await asyncFn();
+  } finally {
+    inFlightGuards.delete(guardKey);
+    if (btnEl) btnEl.disabled = false;
+  }
+}
+
+/**
+ * Chỉ tải dữ liệu của một năm khi năm đó chưa từng được tải về trình duyệt
+ */
+async function ensureYearLoaded(year) {
+  const y = Number(year);
+  if (!y || state.loadedYears.has(y)) return true;
+
+  const res = await callApi('getYearData', { year: y }, true, `Đang chạy deadline lấy dữ liệu năm ${y}...`);
+  if (!res || !res.success) return false;
+
+  // Gộp dữ liệu năm mới tải vào state (chống trùng theo mã khoá chính)
+  const taskMap = new Map(state.tasks.map((t) => [t.maCongViec, t]));
+  (res.tasks || []).forEach((t) => taskMap.set(t.maCongViec, t));
+  state.tasks = Array.from(taskMap.values());
+
+  const goalMap = new Map(state.goals.map((g) => [g.maMucTieu, g]));
+  (res.goals || []).forEach((g) => goalMap.set(g.maMucTieu, g));
+  state.goals = Array.from(goalMap.values());
+
+  const linkMap = new Map(state.goalTasks.map((l) => [`${l.maMucTieu}__${l.maCongViec}`, l]));
+  (res.goalTasks || []).forEach((l) => linkMap.set(`${l.maMucTieu}__${l.maCongViec}`, l));
+  state.goalTasks = Array.from(linkMap.values());
+
+  state.loadedYears.add(y);
+  return true;
+}
